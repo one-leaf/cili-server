@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
     TZ=Asia/Shanghai
 
 # 构建时使用阿里云 Debian 源（兼容 sources.list 与 deb822 的 debian.sources）
