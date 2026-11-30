@@ -5,6 +5,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     TZ=Asia/Shanghai
 
+# 构建时使用阿里云 Debian 源（兼容 sources.list 与 deb822 的 debian.sources）
+RUN set -eux; \
+    for file in /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources; do \
+        [ -f "$file" ] || continue; \
+        sed -i \
+            -e 's|deb.debian.org|mirrors.aliyun.com|g' \
+            -e 's|security.debian.org|mirrors.aliyun.com|g' \
+            "$file"; \
+    done
+
 # git 供 /git 网关（git http-backend）与本地裸仓库初始化使用；
 # tzdata 让 TZ 生效（管理端时间、访问日志按东八区显示）
 RUN apt-get update \
