@@ -10,8 +10,10 @@ services:
       # 宿主机 data 目录即全部运行状态：config/config.json、db、logs、workspaces
       # 首次启动前：mkdir -p data/config && cp config.example.json data/config/config.json
       - ./data:/app/data
+    environment:
+      # 管理端时间、访问日志按此时区显示；宿主机有 TZ 时沿用
+      TZ: ${TZ:-Asia/Shanghai}
     # 首次启动创建管理员（也可以写进 data/config/config.json 的 admin 段）
-    # environment:
     #   CILI_ADMIN_USERNAME: admin
     #   CILI_ADMIN_PASSWORD: change-me-123
     healthcheck:

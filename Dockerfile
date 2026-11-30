@@ -2,11 +2,14 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    TZ=Asia/Shanghai
 
-# git 供 /git 网关（git http-backend）与本地裸仓库初始化使用
+# git 供 /git 网关（git http-backend）与本地裸仓库初始化使用；
+# tzdata 让 TZ 生效（管理端时间、访问日志按东八区显示）
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        git tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
