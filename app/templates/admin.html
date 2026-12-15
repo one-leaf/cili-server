@@ -61,6 +61,10 @@
   .pill.ok { background:#e8f7ee; color:#15803d; }
   .pill.warn { background:#fff7e6; color:#b45309; }
   .empty { color:var(--muted); padding:12px 0; }
+  .modal-backdrop { position:fixed; inset:0; background:rgba(16,24,40,.45); display:grid; place-items:center; padding:24px; z-index:10; }
+  .modal-card { width:360px; max-width:100%; background:var(--card); border-radius:12px; padding:20px; box-shadow:0 20px 50px rgba(16,24,40,.2); }
+  .modal-card h2 { font-size:15px; margin:0 0 14px; }
+  .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
   @media (max-width:720px) {
     .topbar { flex-wrap:wrap; }
     main { padding:12px; }
@@ -285,12 +289,25 @@
   </main>
 </div>
 
+<div id="person-edit-modal" class="modal-backdrop" hidden>
+  <form id="person-edit-form" class="modal-card">
+    <h2>编辑人员</h2>
+    <div class="field"><label>姓名</label><input name="name" required></div>
+    <div class="field"><label>手机号</label><input name="phone" required></div>
+    <div id="person-edit-error" class="error"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="person-edit-cancel">取消</button>
+      <button class="btn primary" type="submit">保存</button>
+    </div>
+  </form>
+</div>
+
 <script>
 (() => {
   'use strict';
   const state = {
     orgs: [], orgId: '', tab: 'people', groupOptions: '', personOptions: '',
-    repos: [], adminUsername: '',
+    repos: [], adminUsername: '', editingPersonId: '',
   };
   const $ = (id) => document.getElementById(id);
 
@@ -752,6 +769,30 @@
       });
     });
 
+    $('person-edit-cancel').addEventListener('click', () => {
+      $('person-edit-modal').hidden = true;
+    });
+    $('person-edit-modal').addEventListener('click', (event) => {
+      if (event.target.id === 'person-edit-modal') $('person-edit-modal').hidden = true;
+    });
+    $('person-edit-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('person-edit-error').textContent = '';
+      const form = new FormData(event.target);
+      const name = String(form.get('name') || '').trim();
+      const phone = String(form.get('phone') || '').trim();
+      if (!name) { $('person-edit-error').textContent = '姓名不能为空'; return; }
+      if (!phone) { $('person-edit-error').textContent = '手机号不能为空'; return; }
+      try {
+        await api(`/api/v1/admin/people/${encodeURIComponent(state.editingPersonId)}`, {
+          method: 'PATCH',
+          body: { name, phone },
+        });
+        $('person-edit-modal').hidden = true;
+        await renderPeople();
+      } catch (error) { $('person-edit-error').textContent = error.message; }
+    });
+
     $('person-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       $('person-error').textContent = '';
@@ -910,16 +951,13 @@
       if (!target) return;
       try {
         if (target.dataset.personEdit) {
-          const name = prompt('姓名', target.dataset.personName || '');
-          if (name === null) return;
-          if (!name.trim()) { alert('姓名不能为空'); return; }
-          const phone = prompt('手机号', target.dataset.personPhone || '');
-          if (phone === null) return;
-          await api(`/api/v1/admin/people/${encodeURIComponent(target.dataset.personEdit)}`, {
-            method: 'PATCH',
-            body: { name: name.trim(), phone: phone.trim() },
-          });
-          await renderPeople();
+          state.editingPersonId = target.dataset.personEdit;
+          const form = $('person-edit-form');
+          form.elements.name.value = target.dataset.personName || '';
+          form.elements.phone.value = target.dataset.personPhone || '';
+          $('person-edit-error').textContent = '';
+          $('person-edit-modal').hidden = false;
+          form.elements.name.focus();
         } else if (target.dataset.personToggle) {
           await api(`/api/v1/admin/people/${encodeURIComponent(target.dataset.personToggle)}`, {
             method: 'PATCH',
