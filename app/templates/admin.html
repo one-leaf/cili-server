@@ -429,6 +429,7 @@
         <td class="key">${p.model_api_key ? esc(p.model_api_key) : '<span class="muted">未配置</span>'}</td>
         <td>${esc(p.note)}</td>
         <td class="actions">
+          <button class="btn small" data-person-edit="${esc(p.id)}" data-person-name="${esc(p.name)}" data-person-phone="${esc(p.phone)}">编辑</button>
           <button class="btn small" data-person-key="${esc(p.id)}" data-person-key-value="${esc(p.model_api_key)}">设置 Key</button>
           <button class="btn small" data-person-toggle="${esc(p.id)}" data-enabled="${p.enabled ? '1' : '0'}">${p.enabled ? '停用' : '启用'}</button>
           <button class="btn small danger" data-person-delete="${esc(p.id)}">删除</button>
@@ -908,7 +909,18 @@
       const target = event.target.closest('button');
       if (!target) return;
       try {
-        if (target.dataset.personToggle) {
+        if (target.dataset.personEdit) {
+          const name = prompt('姓名', target.dataset.personName || '');
+          if (name === null) return;
+          if (!name.trim()) { alert('姓名不能为空'); return; }
+          const phone = prompt('手机号', target.dataset.personPhone || '');
+          if (phone === null) return;
+          await api(`/api/v1/admin/people/${encodeURIComponent(target.dataset.personEdit)}`, {
+            method: 'PATCH',
+            body: { name: name.trim(), phone: phone.trim() },
+          });
+          await renderPeople();
+        } else if (target.dataset.personToggle) {
           await api(`/api/v1/admin/people/${encodeURIComponent(target.dataset.personToggle)}`, {
             method: 'PATCH',
             body: { enabled: target.dataset.enabled !== '1' },

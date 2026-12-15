@@ -187,8 +187,11 @@ def update_person(
     fields: list[str] = []
     values: list[object] = []
     if name is not None:
+        cleaned = str(name).strip()
+        if not cleaned:
+            raise ValueError("姓名不能为空")
         fields.append("name = ?")
-        values.append(str(name))
+        values.append(cleaned)
     if phone is not None:
         fields.append("phone = ?")
         values.append(normalize_phone(phone))

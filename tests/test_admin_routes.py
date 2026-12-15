@@ -333,6 +333,44 @@ def test_people_crud():
         assert client.get(f"/api/v1/admin/people?org_id={org_id}").json()["people"] == []
 
 
+def test_update_person_name_and_phone():
+    with _client() as (client, _conn, org):
+        _login(client)
+        org_id = org["id"]
+        person = create_person(
+            conn=_conn, org_id=org_id, name="张三", phone="13800000000"
+        )
+        other = create_person(
+            conn=_conn, org_id=org_id, name="李四", phone="13900000000"
+        )
+        updated = client.patch(
+            f"/api/v1/admin/people/{person['id']}",
+            json={"name": " 张五 ", "phone": "13700000000"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["person"]["name"] == "张五"
+        assert updated.json()["person"]["phone"] == "+8613700000000"
+
+        duplicate = client.patch(
+            f"/api/v1/admin/people/{person['id']}",
+            json={"phone": "13900000000"},
+        )
+        assert duplicate.status_code == 409
+
+        invalid = client.patch(
+            f"/api/v1/admin/people/{person['id']}",
+            json={"phone": "abc"},
+        )
+        assert invalid.status_code == 400
+
+        blank = client.patch(
+            f"/api/v1/admin/people/{person['id']}",
+            json={"name": "   "},
+        )
+        assert blank.status_code == 400
+        assert other["id"] != person["id"]
+
+
 def test_group_crud_with_member(tmp_path):
     with _client(git_root=str(tmp_path / "git")) as (client, conn, org):
         _login(client)
