@@ -155,24 +155,35 @@ def test_service_usable_across_threads():
     assert len(provider.sent) == 2
 
 
-def test_provider_failure_cleans_records():
+def test_provider_failure_keeps_code_but_releases_quota():
     conn = connect(":memory:")
     init_schema(conn)
 
     class FailingProvider(SmsProvider):
         name = "failing"
 
+        def __init__(self):
+            self.codes: list[str] = []
+
         def send(self, phone: str, code: str) -> SmsSendResult:
+            self.codes.append(code)
             raise SmsSendError("network down", phone=phone)
 
+    provider = FailingProvider()
     service = SmsVerificationService(
         conn,
-        FailingProvider(),
+        provider,
         VerificationConfig(code_pepper="pepper"),
         clock=lambda: 1_700_000_000.0,
     )
     with pytest.raises(SmsSendError):
         service.send_code("13800000000")
 
-    assert conn.execute("SELECT COUNT(*) FROM sms_codes").fetchone()[0] == 0
+    # 发送事件被清理（不占用重发额度），验证码保留且可校验
     assert conn.execute("SELECT COUNT(*) FROM sms_send_events").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM sms_codes").fetchone()[0] == 1
+    assert service.verify_code("13800000000", provider.codes[0]) is True
+
+    # 无需等待冷却即可重发
+    with pytest.raises(SmsSendError):
+        service.send_code("13800000000")

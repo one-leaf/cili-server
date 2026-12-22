@@ -131,19 +131,17 @@ class SmsVerificationService:
         try:
             self._resolve_provider(org_id).send(normalized, code)
         except BaseException:
-            # 发送失败不占用用户的重发额度，也清掉未生效的验证码。
+            # 发送失败不占用用户的重发额度；但保留验证码，
+            # 便于从日志手工取出验证码后仍能通过校验。
             try:
                 with self._lock:
                     _begin(self._conn)
-                    self._conn.execute(
-                        "DELETE FROM sms_codes WHERE id = ?", (code_id,)
-                    )
                     self._conn.execute(
                         "DELETE FROM sms_send_events WHERE id = ?", (event_id,)
                     )
                     self._conn.commit()
             except Exception:  # noqa: BLE001
-                logger.warning("[sms] 清理失败验证码记录失败", exc_info=True)
+                logger.warning("[sms] 清理失败发送事件记录失败", exc_info=True)
             raise
 
         return SendCodeResult(
