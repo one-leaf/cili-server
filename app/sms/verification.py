@@ -127,6 +127,7 @@ class SmsVerificationService:
                 self._conn.rollback()
                 raise
 
+        logger.warning("[sms] 发送验证码 phone=%s code=%s", normalized, code)
         try:
             self._resolve_provider(org_id).send(normalized, code)
         except BaseException:

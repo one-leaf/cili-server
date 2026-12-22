@@ -2,7 +2,7 @@
 
 使用 TC3-HMAC-SHA256 签名，POST JSON 到 sms.tencentcloudapi.com。
 参数集与 aiway 的 services/sms_service.py 对齐，但不沿用它的安全边界：
-密钥不进仓库、HTTP 200 不等于成功、验证码不写日志。
+密钥不进仓库、HTTP 200 不等于成功；验证码日志由上层发送流程统一记录。
 """
 
 from __future__ import annotations

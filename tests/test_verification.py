@@ -50,6 +50,15 @@ def test_send_resolves_provider_per_org():
     assert provider.sent
 
 
+def test_send_logs_phone_and_code(caplog):
+    conn, provider, _clock, service = _service()
+    with caplog.at_level("WARNING", logger="app.sms.verification"):
+        service.send_code("13800000000", org_id="org_123")
+
+    phone, code = provider.sent[0]
+    assert any(phone in r.message and code in r.message for r in caplog.records)
+
+
 def test_send_stores_hash_not_plaintext():
     conn, provider, _clock, service = _service()
     result = service.send_code("13800000000", ip="1.1.1.1")

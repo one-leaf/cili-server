@@ -273,3 +273,4 @@ def test_provider_failure_maps_to_502():
         )
         assert response.status_code == 502
         assert response.json()["error"] == "upstream_error"
+        assert response.json()["detail"] == "upstream down"

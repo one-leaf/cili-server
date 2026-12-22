@@ -210,11 +210,11 @@ def create_app(
 
     @app.exception_handler(SmsSendError)
     async def _send_error(_request: Request, exc: SmsSendError):
-        # 不把上游响应体返回给客户端；只留服务端日志。
+        # 把失败原因返回给客户端，便于排查（同时留服务端日志）。
         logger.warning("[sms] provider error: %s", exc)
         return JSONResponse(
             status_code=502,
-            content={"error": "upstream_error", "detail": "upstream_error"},
+            content={"error": "upstream_error", "detail": str(exc)},
         )
 
     @app.exception_handler(SmsConfigError)
@@ -222,13 +222,16 @@ def create_app(
         logger.error("[sms] config error: %s", exc)
         return JSONResponse(
             status_code=500,
-            content={"error": "sms_not_configured", "detail": "sms_not_configured"},
+            content={"error": "sms_not_configured", "detail": str(exc)},
         )
 
     @app.exception_handler(SmsError)
     async def _sms_error(_request: Request, exc: SmsError):
         logger.error("[sms] error: %s", exc)
-        return JSONResponse(status_code=500, content={"error": "sms_error"})
+        return JSONResponse(
+            status_code=500,
+            content={"error": "sms_error", "detail": str(exc)},
+        )
 
     return app
 
