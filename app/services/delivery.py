@@ -49,7 +49,7 @@ def resolve_config(
 
     web_url = str(org["web_url"] or "").rstrip("/")
     person_name = str(person["name"] or person_id)
-    # 共享工作区的相关人员 = 所属群组的启用成员（姓名去重，不含本人）
+    # 共享工作区的相关人员 = 所属群组的启用成员（姓名去重，本人排第一）
     group_members: dict[str, list[str]] = {}
     seen: set[str] = set()
     workspaces: list[dict[str, Any]] = []
@@ -60,9 +60,9 @@ def resolve_config(
         seen.add(key)
         group_id = str(row["group_id"])
         if group_id not in group_members:
-            names: list[str] = []
+            names: list[str] = [person_name]
             for member in list_group_members(conn, group_id):
-                if str(member["id"]) == person_id or not int(member["enabled"]):
+                if not int(member["enabled"]):
                     continue
                 name = str(member["name"] or "")
                 if name and name not in names:

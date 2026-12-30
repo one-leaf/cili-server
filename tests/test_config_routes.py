@@ -143,7 +143,7 @@ def test_config_model_and_workspace_from_repo_groups(tmp_path):
 
 
 def test_config_workspace_lists_group_members(tmp_path):
-    """共享工作区下发所属群组的其他启用成员（不含本人与停用人员）。"""
+    """共享工作区下发所属群组的启用成员（本人排第一，不含停用人员）。"""
     with _client(tmp_path) as (client, conn, org, person, group, token, _):
         _setup(conn, org)
         create_repo(
@@ -158,7 +158,7 @@ def test_config_workspace_lists_group_members(tmp_path):
         conn.commit()
 
         body = client.get("/api/v1/config", headers=_auth(token)).json()
-        assert body["workspaces"][0]["members"] == ["李四"]
+        assert body["workspaces"][0]["members"] == ["张三", "李四"]
 
 
 def test_config_injects_person_model_api_key(tmp_path):
