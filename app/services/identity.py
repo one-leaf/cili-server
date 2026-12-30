@@ -208,7 +208,8 @@ def update_person(
     values.append(int(now if now is not None else time.time()))
     values.append(person_id)
     conn.execute(f"UPDATE people SET {', '.join(fields)} WHERE id = ?", values)
-    conn.commit()
+    # 姓名/启用状态会出现在同群组其他人的 workspaces.members 中，需推进组织版本
+    bump_config_version(conn, str(person["org_id"]))
     return conn.execute(
         "SELECT * FROM people WHERE id = ?", (person_id,)
     ).fetchone()

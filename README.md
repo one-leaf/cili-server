@@ -120,7 +120,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 7681
 - `POST /api/v1/auth/sms/verify`：body `{org_id, phone, code, device_name}`；校验通过后签发 30 天滑动设备令牌，返回 `{token, expires_at, org, user, config_version}`，其中 `org.id` 为 slug，`user.groups` 为群组名列表。
 - `GET /api/v1/auth/me`：`Authorization: Bearer <token>`，校验令牌并滑动续期。
 - `POST /api/v1/auth/logout`：`Authorization: Bearer <token>`，吊销令牌。
-- `GET /api/v1/config`：`Authorization: Bearer <token>`；`org` 含 `id`（slug）、`name`、`web_url`，`user` 含本人的 `groups`；`model` 来自组织级模型设置，注入 `provider_key`（直接使用企业名，空白和 `/` 替换为 `-`，企业名为空时回退 slug）和该人员的 `api_key`；`workspaces` 是人员所在群组绑定的仓库，每条带 `slug`（= 仓库 slug，客户端用作目录/工作区 slug），`git` 块补齐 `remote_url`（`web_url` + `/git/<slug>.git`）、`branch`、`username`（人员中文名）、`password`（当前设备令牌）、`sync_mode`（`remote_wins`）。支持 `If-None-Match`（ETag = 组织 config_version + 人员 updated_at），命中返回 304。组织未配置模型时返回 409 `org_model_not_configured`。
+- `GET /api/v1/config`：`Authorization: Bearer <token>`；`org` 含 `id`（slug）、`name`、`web_url`，`user` 含本人的 `groups`；`model` 来自组织级模型设置，注入 `provider_key`（直接使用企业名，空白和 `/` 替换为 `-`，企业名为空时回退 slug）和该人员的 `api_key`；`workspaces` 是人员所在群组绑定的仓库，每条带 `slug`（= 仓库 slug，客户端用作目录/工作区 slug）、`members`（所属群组的其他启用成员姓名，供客户端「组织」页展示相关人员），`git` 块补齐 `remote_url`（`web_url` + `/git/<slug>.git`）、`branch`、`username`（人员中文名）、`password`（当前设备令牌）、`sync_mode`（`remote_wins`）。支持 `If-None-Match`（ETag = 组织 config_version + 人员 updated_at），命中返回 304。组织未配置模型时返回 409 `org_model_not_configured`。
 - 错误统一为 `{"error": "<code>", "detail": "<说明>"}`；限流额外带 `retry_after`。
 
 设备令牌只在 verify 响应中出现一次；数据库只存 SHA-256 哈希，30 天有效，每次 `/me` 或配置拉取时续期。

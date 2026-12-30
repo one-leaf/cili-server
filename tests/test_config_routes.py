@@ -142,6 +142,25 @@ def test_config_model_and_workspace_from_repo_groups(tmp_path):
         assert again.status_code == 304
 
 
+def test_config_workspace_lists_group_members(tmp_path):
+    """共享工作区下发所属群组的其他启用成员（不含本人与停用人员）。"""
+    with _client(tmp_path) as (client, conn, org, person, group, token, _):
+        _setup(conn, org)
+        create_repo(
+            conn, git_root=tmp_path / "git", org_id=str(org["id"]),
+            slug="rd-shared", name="研发共享", group_id=str(group["id"]),
+        )
+        other = create_person(conn, org_id=str(org["id"]), name="李四", phone="13800000001")
+        disabled = create_person(conn, org_id=str(org["id"]), name="王五", phone="13800000002")
+        add_group_member(conn, group_id=str(group["id"]), person_id=str(other["id"]))
+        add_group_member(conn, group_id=str(group["id"]), person_id=str(disabled["id"]))
+        conn.execute("UPDATE people SET enabled = 0 WHERE id = ?", (disabled["id"],))
+        conn.commit()
+
+        body = client.get("/api/v1/config", headers=_auth(token)).json()
+        assert body["workspaces"][0]["members"] == ["李四"]
+
+
 def test_config_injects_person_model_api_key(tmp_path):
     with _client(tmp_path) as (client, conn, org, person, _group, token, _):
         _setup(conn, org)

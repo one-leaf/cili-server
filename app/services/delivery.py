@@ -6,7 +6,7 @@ import re
 import sqlite3
 from typing import Any
 
-from app.services.groups import list_person_groups
+from app.services.groups import list_group_members, list_person_groups
 from app.services.model_config import get_org_model
 
 
@@ -49,6 +49,8 @@ def resolve_config(
 
     web_url = str(org["web_url"] or "").rstrip("/")
     person_name = str(person["name"] or person_id)
+    # 共享工作区的相关人员 = 所属群组的启用成员（姓名去重，不含本人）
+    group_members: dict[str, list[str]] = {}
     seen: set[str] = set()
     workspaces: list[dict[str, Any]] = []
     for row in rows:
@@ -56,6 +58,16 @@ def resolve_config(
         if key in seen:
             continue
         seen.add(key)
+        group_id = str(row["group_id"])
+        if group_id not in group_members:
+            names: list[str] = []
+            for member in list_group_members(conn, group_id):
+                if str(member["id"]) == person_id or not int(member["enabled"]):
+                    continue
+                name = str(member["name"] or "")
+                if name and name not in names:
+                    names.append(name)
+            group_members[group_id] = names
         git = {
             "remote_url": f"{web_url}/git/{key}.git" if web_url else "",
             "branch": "main",
@@ -70,8 +82,9 @@ def resolve_config(
                 "slug": key,
                 "name": str(row["name"]),
                 "memory_enabled": True,
-                "group_id": str(row["group_id"]),
+                "group_id": group_id,
                 "group_name": str(row["group_name"]),
+                "members": group_members[group_id],
                 "git": git,
             }
         )
